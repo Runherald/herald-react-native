@@ -19,9 +19,9 @@ pnpm add "github:ender1311/herald#path:/sdks/react-native"
 npm install ./herald/sdks/react-native/herald-react-native-0.6.0.tgz
 ```
 
-Requirements: React Native 0.76+ with the New Architecture; iOS 16 (`platform :ios, '16.0'` in the Podfile);
+Requirements: React Native 0.88+ (the version built and tested) with the New Architecture; iOS 16 (`platform :ios, '16.0'` in the Podfile);
 Android `minSdkVersion` 26. The podspec pulls `HeraldSDK` and `HeraldUI` 0.6.x through React Native's
-`spm_dependency` (RN 0.75+); the Android library depends on `herald-core` and `herald-ui` 0.6.0 from JitPack.
+`spm_dependency`; the Android library depends on `herald-core` and `herald-ui` 0.6.0 from JitPack.
 
 ## What it wraps
 
@@ -40,13 +40,16 @@ and applies the answer with `showNext()`.
 
 ## Develop
 
-Uses Yarn 4 (vendored in `.yarn/releases`, so no global install is needed):
+Uses Yarn 4 through Corepack (`packageManager` in `package.json`; Corepack ships with Node 22 and is installed
+separately on Node 25+, `npm install -g corepack`):
 
 ```sh
 cd sdks/react-native
-node .yarn/releases/yarn-4.18.1.cjs install
-node .yarn/releases/yarn-4.18.1.cjs test        # Jest, native module mocked
-node .yarn/releases/yarn-4.18.1.cjs typecheck   # tsc, package and sample app
+corepack yarn install
+corepack yarn test        # Jest, native module mocked
+corepack yarn typecheck   # tsc, package and sample app
+swift test                # iOS bridge's in-app decision logic (Package.swift, macOS)
+(cd example/android && ./gradlew :herald_react-native:testDebugUnitTest)  # Android bridge: options, JSON, decisions
 ```
 
 Sample app (`example/`, every call above):

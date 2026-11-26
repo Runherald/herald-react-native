@@ -79,7 +79,8 @@ public final class HeraldRNImpl: NSObject {
     _ productId: String, price: Double, currency: String, quantity: Double, propertiesJson: String
   ) {
     Herald.shared.trackPurchase(
-      productId: productId, price: price, currency: currency, quantity: Int(quantity),
+      // Int(exactly:) is nil for NaN, infinity or a fraction: 0 then makes the SDK log and skip the event.
+      productId: productId, price: price, currency: currency, quantity: Int(exactly: quantity) ?? 0,
       properties: Self.values(propertiesJson)
     )
   }
@@ -151,8 +152,7 @@ public final class HeraldRNImpl: NSObject {
     DispatchQueue.main.async {
       MainActor.assumeIsolated {
         guard let handler = self.inAppHandler else { return }
-        handler.asked.removeAll()
-        handler.choices.removeAll()
+        handler.decisions.reset()
         Herald.shared.inAppMessageDelegate = enabled ? handler : nil
       }
     }
@@ -162,12 +162,10 @@ public final class HeraldRNImpl: NSObject {
     DispatchQueue.main.async {
       MainActor.assumeIsolated {
         guard let handler = self.inAppHandler else { return }
-        handler.asked.remove(messageId)
-        let choices: [String: InAppMessageDisplayChoice] = ["display": .display, "discard": .discard]
-        // "later" leaves it pending: the SDK offers it again and JS is asked again.
-        guard let decision = choices[choice] else { return }
-        handler.choices[messageId] = decision
-        Herald.shared.showNext()
+        // "later" leaves it pending: the SDK offers it again and JS is asked again. Anything else
+        // that isn't "discard" shows it, as a throwing delegate does.
+        let decision: InAppMessageDisplayChoice? = choice == "later" ? nil : (choice == "discard" ? .discard : .display)
+        if handler.decisions.answer(messageId, decision) { Herald.shared.showNext() }
       }
     }
   }
@@ -258,17 +256,15 @@ public final class HeraldRNImpl: NSObject {
 /// the message again (`showNext`). Main actor only.
 @MainActor
 final class InAppHandler: InAppMessageDelegate {
-  /// Messages sent to JS and not answered yet.
-  var asked = Set<String>()
-  /// JS answers to apply the next time the SDK offers that message.
-  var choices: [String: InAppMessageDisplayChoice] = [:]
+  var decisions = InAppDecisions<InAppMessageDisplayChoice>()
   private let emit: (String) -> Void
 
   init(emit: @escaping (String) -> Void) { self.emit = emit }
 
   func shouldDisplay(_ message: InAppMessage) -> InAppMessageDisplayChoice {
-    if let choice = choices.removeValue(forKey: message.id) { return choice }
-    if asked.insert(message.id).inserted { emit(HeraldRNImpl.json(HeraldRNImpl.messageObject(message))) }
+    let offer = decisions.offer(message.id)
+    if let stored = offer.stored { return stored }
+    if offer.ask { emit(HeraldRNImpl.json(HeraldRNImpl.messageObject(message))) }
     return .later
   }
 }

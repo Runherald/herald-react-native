@@ -18,13 +18,17 @@ type Subscription = { remove(): void };
 let inAppHandler: InAppMessageHandler | null = null;
 let inAppSubscription: Subscription | null = null;
 
+const CHOICES: readonly unknown[] = ['display', 'later', 'discard'];
+const MAX_QUANTITY = 1_000_000;
+let warnedQuantity = false;
+
 async function answer(message: InAppMessage, handler: InAppMessageHandler) {
-  let choice: InAppMessageDisplayChoice;
+  let choice: InAppMessageDisplayChoice = 'display';
   try {
-    choice = await handler(message);
-  } catch {
-    choice = 'display'; // Same as the native SDKs: a delegate that throws lets the message show.
-  }
+    const result: unknown = await handler(message);
+    // Same as the native SDKs: a delegate that throws (or answers nonsense) lets the message show.
+    if (CHOICES.includes(result)) choice = result as InAppMessageDisplayChoice;
+  } catch {}
   Native.setInAppMessageDisplayChoice(message.id, choice);
 }
 
@@ -65,6 +69,11 @@ export const Herald = {
     quantity = 1,
     properties: Properties = {}
   ): void {
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
+      if (!warnedQuantity) console.warn(`Herald.trackPurchase: quantity must be a whole number from 1 to ${MAX_QUANTITY}; skipped`);
+      warnedQuantity = true;
+      return;
+    }
     Native.trackPurchase(productId, price, currency, quantity, JSON.stringify(properties));
   },
   setAttribute(key: string, value: HeraldValue): void {

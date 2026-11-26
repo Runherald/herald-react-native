@@ -14,8 +14,8 @@ Pod::Spec.new do |s|
   s.platforms    = { :ios => "16.0" }
   s.source       = { :git => "https://github.com/ender1311/herald.git", :tag => "react-native-#{s.version}" }
 
-  s.source_files = "ios/**/*.{h,m,mm,swift}"
-  s.private_header_files = "ios/**/*.h"
+  s.source_files = "ios/*.{h,m,mm,swift}"
+  s.private_header_files = "ios/*.h"
   s.swift_version = "5.9"
   s.pod_target_xcconfig = { "DEFINES_MODULE" => "YES" }
 

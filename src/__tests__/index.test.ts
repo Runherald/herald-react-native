@@ -45,7 +45,7 @@ jest.mock('../NativeHeraldReactNative', () => ({
 }));
 
 import Native from '../NativeHeraldReactNative';
-import { Herald, type ContentCard, type InAppMessage } from '../index';
+import { Herald, type ContentCard, type InAppMessage, type InAppMessageHandler } from '../index';
 
 const native = Native as unknown as Record<string, jest.Mock>;
 const flushPromises = () => new Promise((resolve) => setImmediate(resolve));
@@ -87,6 +87,16 @@ describe('Herald', () => {
 
     Herald.trackPurchase('sku', 4.99, 'USD');
     expect(native.trackPurchase).toHaveBeenCalledWith('sku', 4.99, 'USD', 1, '{}');
+  });
+
+  it('skips a purchase whose quantity is not a whole number from 1 to 1,000,000, warning once', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    for (const q of [Number.NaN, Infinity, 0, -1, 1.5, 1_000_001]) Herald.trackPurchase('sku', 1, 'USD', q);
+    expect(native.trackPurchase).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
+    Herald.trackPurchase('sku', 1, 'USD', 1_000_000);
+    expect(native.trackPurchase).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 
   it('sends one attribute as a one-key map', () => {
@@ -169,6 +179,17 @@ describe('in-app message handler', () => {
     mockListeners.inApp[0]!(JSON.stringify(message));
     await flushPromises();
     expect(native.setInAppMessageDisplayChoice).toHaveBeenCalledWith('m1', 'display');
+  });
+
+  it('shows the message when the handler answers anything but the three choices', async () => {
+    const answers: unknown[] = [undefined, true, 'show', 'DISPLAY ', null];
+    for (const value of answers) {
+      Herald.setInAppMessageHandler((() => value) as unknown as InAppMessageHandler);
+      mockListeners.inApp[mockListeners.inApp.length - 1]!(JSON.stringify(message));
+      await flushPromises();
+      expect(native.setInAppMessageDisplayChoice).toHaveBeenLastCalledWith('m1', 'display');
+    }
+    expect(native.setInAppMessageDisplayChoice).toHaveBeenCalledTimes(answers.length);
   });
 
   it('subscribes once and unsubscribes on null', () => {

@@ -3,6 +3,7 @@ package com.herald.reactnative
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.facebook.react.bridge.LifecycleEventListener
@@ -33,13 +34,11 @@ class HeraldReactNativeModule(reactContext: ReactApplicationContext) :
 
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
-  // Main thread only. `asked`: messages sent to JS and not answered yet; `choices`: answers to
-  // apply the next time the SDK offers that message.
-  private val asked = HashSet<String>()
-  private val choices = HashMap<String, InAppDisplayDecision>()
+  private val decisions = InAppDecisions<InAppDisplayDecision>() // main thread only
   private val delegate = InAppMessageDelegate { message ->
-    choices.remove(message.id)?.let { return@InAppMessageDelegate it }
-    if (asked.add(message.id)) emitOnInAppMessage(messageJson(message).toString())
+    val (stored, ask) = decisions.offer(message.id)
+    if (stored != null) return@InAppMessageDelegate stored
+    if (ask) emitOnInAppMessage(messageJson(message).toString())
     InAppDisplayDecision.LATER
   }
 
@@ -53,6 +52,8 @@ class HeraldReactNativeModule(reactContext: ReactApplicationContext) :
 
   override fun invalidate() {
     scope.cancel()
+    pushPromise?.resolve(false)
+    pushPromise = null
     reactApplicationContext.removeLifecycleEventListener(this)
     UiThreadUtil.runOnUiThread { if (Herald.inAppMessageDelegate === delegate) Herald.inAppMessageDelegate = null }
     super.invalidate()
@@ -82,8 +83,12 @@ class HeraldReactNativeModule(reactContext: ReactApplicationContext) :
   override fun setEmail(email: String?) = Herald.setEmail(email)
   override fun setPhone(phone: String?) = Herald.setPhone(phone)
 
-  override fun setSubscription(channel: String, state: String) =
-    Herald.setSubscription(SubscriptionChannel.valueOf(channel.uppercase()), SubscriptionState.valueOf(state.uppercase()))
+  override fun setSubscription(channel: String, state: String) {
+    val c = enumOrNull<SubscriptionChannel>(channel)
+    val s = enumOrNull<SubscriptionState>(state)
+    if (c == null || s == null) return warn("setSubscription: unknown channel or state; ignored")
+    Herald.setSubscription(c, s)
+  }
 
   override fun requestPushAuthorization(promise: Promise) {
     val activity = reactApplicationContext.currentActivity ?: return promise.resolve(false)
@@ -92,7 +97,12 @@ class HeraldReactNativeModule(reactContext: ReactApplicationContext) :
     UiThreadUtil.runOnUiThread {
       Herald.requestPushAuthorization(activity)
       // The prompt pauses the activity; the answer is known when it resumes (onHostResume).
-      if (prompts) pushPromise = promise else promise.resolve(notificationsEnabled())
+      if (prompts) {
+        pushPromise?.resolve(notificationsEnabled()) // an earlier call still waiting: settle it
+        pushPromise = promise
+      } else {
+        promise.resolve(notificationsEnabled())
+      }
     }
   }
 
@@ -111,21 +121,14 @@ class HeraldReactNativeModule(reactContext: ReactApplicationContext) :
 
   override fun setInAppMessageHandlerEnabled(enabled: Boolean) {
     UiThreadUtil.runOnUiThread {
-      asked.clear()
-      choices.clear()
+      decisions.reset()
       Herald.inAppMessageDelegate = if (enabled) delegate else null
     }
   }
 
   override fun setInAppMessageDisplayChoice(messageId: String, choice: String) {
     UiThreadUtil.runOnUiThread {
-      asked.remove(messageId)
-      val decision = InAppDisplayDecision.valueOf(choice.uppercase())
-      // LATER leaves it pending: the SDK offers it again and JS is asked again.
-      if (decision != InAppDisplayDecision.LATER) {
-        choices[messageId] = decision
-        Herald.showNext()
-      }
+      if (decisions.answer(messageId, decision(choice))) Herald.showNext()
     }
   }
 
@@ -147,14 +150,28 @@ class HeraldReactNativeModule(reactContext: ReactApplicationContext) :
   companion object {
     const val NAME = NativeHeraldReactNativeSpec.NAME
 
+    private fun warn(message: String) {
+      Log.w("Herald", message)
+    }
+
+    private inline fun <reified E : Enum<E>> enumOrNull(value: String): E? =
+      enumValues<E>().firstOrNull { it.name == value.uppercase() }
+
+    /** null is "later" (asked again on the next offer); anything but later or discard shows it, as a throwing delegate does. */
+    internal fun decision(choice: String): InAppDisplayDecision? = when (choice) {
+      "later" -> null
+      "discard" -> InAppDisplayDecision.DISCARD
+      else -> InAppDisplayDecision.DISPLAY
+    }
+
     internal fun options(o: JSONObject): HeraldOptions {
       val defaults = HeraldOptions()
       // JS passes seconds (the iOS units); Android takes minutes and days, rounded up.
       fun minutes(key: String): Long? = if (o.has(key)) (o.getDouble(key) / 60).let { Math.ceil(it).toLong() } else null
       return HeraldOptions(
-        deviceDataCollection = if (o.has("deviceDataCollection")) {
-          DeviceDataCollection.valueOf(o.getString("deviceDataCollection").uppercase())
-        } else defaults.deviceDataCollection,
+        deviceDataCollection = o.optString("deviceDataCollection").takeIf { it.isNotEmpty() }?.let { value ->
+          enumOrNull<DeviceDataCollection>(value) ?: null.also { warn("configure: unknown deviceDataCollection; ignored") }
+        } ?: defaults.deviceDataCollection,
         flushIntervalSeconds = o.optLong("flushInterval", defaults.flushIntervalSeconds),
         flushAt = o.optInt("flushAt", defaults.flushAt),
         inAppMinimumIntervalSeconds = o.optLong("inAppMinimumInterval", defaults.inAppMinimumIntervalSeconds),

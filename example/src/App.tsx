@@ -20,7 +20,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    // While on, every in-app message waits until "Show next" is tapped.
+    // While on, the handler answers "later", so every in-app message stays pending ("Show next" asks it
+    // again). Turn it off, then tap "Show next" to show the pending message.
     Herald.setInAppMessageHandler(deferMessages ? () => 'later' : null);
   }, [deferMessages]);
 
