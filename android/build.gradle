@@ -1,0 +1,43 @@
+ext.HeraldReactNative = [
+  compileSdkVersion: 36
+]
+
+ext.getExtOrDefault = { prop ->
+  if (rootProject.ext.has(prop)) {
+    return rootProject.ext.get(prop)
+  }
+
+  return HeraldReactNative[prop]
+}
+
+
+apply plugin: "com.android.library"
+
+if (project.extensions.findByName("kotlin") == null) {
+  apply plugin: "kotlin-android"
+}
+
+
+apply plugin: "com.facebook.react"
+
+android {
+  namespace "com.herald.reactnative"
+
+  compileSdkVersion getExtOrDefault("compileSdkVersion")
+
+  defaultConfig {
+    // The Herald Android SDK needs API 26; the app's minSdkVersion must be 26 or higher.
+    minSdkVersion 26
+  }
+}
+
+// The React Native Gradle plugin adds the JitPack repository the Herald modules come from.
+def heraldVersion = "0.6.0"
+
+dependencies {
+  implementation "com.facebook.react:react-android"
+  // api: the app calls the native SDK too (configure in MainApplication, push taps in MainActivity).
+  api "com.github.ender1311.herald-android:herald-core:$heraldVersion"
+  api "com.github.ender1311.herald-android:herald-ui:$heraldVersion"
+  implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1"
+}

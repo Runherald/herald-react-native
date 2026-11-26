@@ -1,0 +1,153 @@
+import Native from './NativeHeraldReactNative';
+import type {
+  ContentCard,
+  HeraldOptions,
+  HeraldValue,
+  InAppMessage,
+  InAppMessageDisplayChoice,
+  InAppMessageHandler,
+  Properties,
+  SubscriptionChannel,
+  SubscriptionState,
+} from './types';
+
+export type * from './types';
+
+type Subscription = { remove(): void };
+
+let inAppHandler: InAppMessageHandler | null = null;
+let inAppSubscription: Subscription | null = null;
+
+async function answer(message: InAppMessage, handler: InAppMessageHandler) {
+  let choice: InAppMessageDisplayChoice;
+  try {
+    choice = await handler(message);
+  } catch {
+    choice = 'display'; // Same as the native SDKs: a delegate that throws lets the message show.
+  }
+  Native.setInAppMessageDisplayChoice(message.id, choice);
+}
+
+/**
+ * The Herald SDK for React Native: a thin wrapper over the native iOS (herald-ios) and Android
+ * (herald-android) SDKs. Every call goes to the native SDK, which validates, queues and sends.
+ */
+export const Herald = {
+  /** Starts the native SDK and installs its default in-app message UI. Later calls are ignored. */
+  configure(appKey: string, endpoint: string, options: HeraldOptions = {}): void {
+    Native.configure(appKey, endpoint, JSON.stringify(options));
+  },
+
+  identify(userId: string, traits: Properties = {}): void {
+    Native.identify(userId, JSON.stringify(traits));
+  },
+  setUserToken(token: string | null): void {
+    Native.setUserToken(token);
+  },
+  reset(): void {
+    Native.reset();
+  },
+  /** The identified person's User ID (`XXXX-XXXX`), or null. */
+  get heraldId(): string | null {
+    return Native.getHeraldId();
+  },
+
+  track(event: string, properties: Properties = {}, schemaVersion: string | null = null): void {
+    Native.track(event, JSON.stringify(properties), schemaVersion);
+  },
+  screen(name: string, properties: Properties = {}): void {
+    Native.screen(name, JSON.stringify(properties));
+  },
+  trackPurchase(
+    productId: string,
+    price: number,
+    currency: string,
+    quantity = 1,
+    properties: Properties = {}
+  ): void {
+    Native.trackPurchase(productId, price, currency, quantity, JSON.stringify(properties));
+  },
+  setAttribute(key: string, value: HeraldValue): void {
+    Native.setAttributes(JSON.stringify({ [key]: value }));
+  },
+  setAttributes(attributes: Properties): void {
+    Native.setAttributes(JSON.stringify(attributes));
+  },
+  setEmail(email: string | null): void {
+    Native.setEmail(email);
+  },
+  setPhone(phone: string | null): void {
+    Native.setPhone(phone);
+  },
+  setSubscription(channel: SubscriptionChannel, state: SubscriptionState): void {
+    Native.setSubscription(channel, state);
+  },
+
+  /** Asks for notification permission and registers for push. Resolves with whether it was granted. */
+  requestPushAuthorization(): Promise<boolean> {
+    return Native.requestPushAuthorization();
+  },
+  /** The APNs device token as hex (iOS) or the FCM registration token (Android). */
+  setPushToken(token: string): void {
+    Native.setPushToken(token);
+  },
+
+  flush(): void {
+    Native.flush();
+  },
+  setEnabled(enabled: boolean): void {
+    Native.setEnabled(enabled);
+  },
+  get isEnabled(): boolean {
+    return Native.isEnabled();
+  },
+  wipeData(): void {
+    Native.wipeData();
+  },
+
+  /** Fetches content cards and in-app messages now. */
+  refreshContentCards(): void {
+    Native.refreshContentCards();
+  },
+  /** The current user's cards: unexpired and not dismissed, in server order. */
+  async getContentCards(): Promise<ContentCard[]> {
+    return JSON.parse(await Native.getContentCards()) as ContentCard[];
+  },
+  /** Calls `listener` with the full card list every time it changes. */
+  addContentCardsListener(listener: (cards: ContentCard[]) => void): Subscription {
+    return Native.onContentCardsChanged((json) => listener(JSON.parse(json) as ContentCard[]));
+  },
+  logImpression(card: ContentCard): void {
+    Native.logContentCardImpression(card.id);
+  },
+  logClick(card: ContentCard): void {
+    Native.logContentCardClick(card.id);
+  },
+  logDismissal(card: ContentCard): void {
+    Native.logContentCardDismissal(card.id);
+  },
+
+  /**
+   * Decides whether each in-app message shows now (`display`), stays pending (`later`) or is
+   * dropped for this occurrence (`discard`). The native presenter draws it. Pass null to show
+   * every message as soon as it is eligible (the default).
+   */
+  setInAppMessageHandler(handler: InAppMessageHandler | null): void {
+    inAppHandler = handler;
+    if (handler && !inAppSubscription) {
+      inAppSubscription = Native.onInAppMessage((json) => {
+        if (inAppHandler) void answer(JSON.parse(json) as InAppMessage, inAppHandler);
+      });
+    } else if (!handler && inAppSubscription) {
+      inAppSubscription.remove();
+      inAppSubscription = null;
+    }
+    Native.setInAppMessageHandlerEnabled(handler !== null);
+  },
+  /** Offers the highest-priority pending message now; the handler is asked again. */
+  showNext(): void {
+    Native.showNext();
+  },
+};
+
+export default Herald;

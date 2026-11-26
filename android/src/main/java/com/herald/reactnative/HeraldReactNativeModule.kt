@@ -1,0 +1,247 @@
+package com.herald.reactnative
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import com.facebook.react.bridge.LifecycleEventListener
+import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.bridge.UiThreadUtil
+import com.herald.sdk.ContentCard
+import com.herald.sdk.DeviceDataCollection
+import com.herald.sdk.Herald
+import com.herald.sdk.HeraldOptions
+import com.herald.sdk.InAppDisplayDecision
+import com.herald.sdk.InAppMessage
+import com.herald.sdk.InAppMessageDelegate
+import com.herald.sdk.LogLevel
+import com.herald.sdk.SubscriptionChannel
+import com.herald.sdk.SubscriptionState
+import com.herald.ui.HeraldInAppPresenter
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
+
+class HeraldReactNativeModule(reactContext: ReactApplicationContext) :
+  NativeHeraldReactNativeSpec(reactContext), LifecycleEventListener {
+
+  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+  // Main thread only. `asked`: messages sent to JS and not answered yet; `choices`: answers to
+  // apply the next time the SDK offers that message.
+  private val asked = HashSet<String>()
+  private val choices = HashMap<String, InAppDisplayDecision>()
+  private val delegate = InAppMessageDelegate { message ->
+    choices.remove(message.id)?.let { return@InAppMessageDelegate it }
+    if (asked.add(message.id)) emitOnInAppMessage(messageJson(message).toString())
+    InAppDisplayDecision.LATER
+  }
+
+  private var pushPromise: Promise? = null
+
+  override fun initialize() {
+    super.initialize()
+    reactApplicationContext.addLifecycleEventListener(this)
+    scope.launch { Herald.contentCards.collect { emitOnContentCardsChanged(cardsJson(it)) } }
+  }
+
+  override fun invalidate() {
+    scope.cancel()
+    reactApplicationContext.removeLifecycleEventListener(this)
+    UiThreadUtil.runOnUiThread { if (Herald.inAppMessageDelegate === delegate) Herald.inAppMessageDelegate = null }
+    super.invalidate()
+  }
+
+  override fun configure(appKey: String, endpoint: String, optionsJson: String) {
+    Herald.configure(reactApplicationContext.applicationContext, appKey, endpoint, options(JSONObject(optionsJson)))
+    UiThreadUtil.runOnUiThread {
+      if (Herald.inAppMessagePresenter == null) HeraldInAppPresenter.install()
+    }
+  }
+
+  override fun identify(userId: String, traitsJson: String) = Herald.identify(userId, map(traitsJson))
+  override fun setUserToken(token: String?) = Herald.setUserToken(token)
+  override fun reset() = Herald.reset()
+  override fun getHeraldId(): String? = Herald.heraldId
+
+  override fun track(event: String, propertiesJson: String, schemaVersion: String?) =
+    Herald.track(event, map(propertiesJson), schemaVersion)
+
+  override fun screen(name: String, propertiesJson: String) = Herald.screen(name, map(propertiesJson))
+
+  override fun trackPurchase(productId: String, price: Double, currency: String, quantity: Double, propertiesJson: String) =
+    Herald.trackPurchase(productId, price, currency, quantity.toInt(), map(propertiesJson))
+
+  override fun setAttributes(attributesJson: String) = Herald.setAttributes(map(attributesJson))
+  override fun setEmail(email: String?) = Herald.setEmail(email)
+  override fun setPhone(phone: String?) = Herald.setPhone(phone)
+
+  override fun setSubscription(channel: String, state: String) =
+    Herald.setSubscription(SubscriptionChannel.valueOf(channel.uppercase()), SubscriptionState.valueOf(state.uppercase()))
+
+  override fun requestPushAuthorization(promise: Promise) {
+    val activity = reactApplicationContext.currentActivity ?: return promise.resolve(false)
+    val prompts = Build.VERSION.SDK_INT >= 33 &&
+      ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+    UiThreadUtil.runOnUiThread {
+      Herald.requestPushAuthorization(activity)
+      // The prompt pauses the activity; the answer is known when it resumes (onHostResume).
+      if (prompts) pushPromise = promise else promise.resolve(notificationsEnabled())
+    }
+  }
+
+  override fun setPushToken(token: String) = Herald.setPushToken(token)
+
+  override fun flush() = Herald.flush()
+  override fun setEnabled(enabled: Boolean) = Herald.setEnabled(enabled)
+  override fun isEnabled(): Boolean = Herald.isEnabled(reactApplicationContext)
+  override fun wipeData() = Herald.wipeData()
+
+  override fun refreshContentCards() = Herald.refreshContentCards()
+  override fun getContentCards(promise: Promise) = promise.resolve(cardsJson(Herald.contentCards.value))
+  override fun logContentCardImpression(cardId: String) = card(cardId)?.let(Herald::logImpression) ?: Unit
+  override fun logContentCardClick(cardId: String) = card(cardId)?.let(Herald::logClick) ?: Unit
+  override fun logContentCardDismissal(cardId: String) = card(cardId)?.let(Herald::logDismissal) ?: Unit
+
+  override fun setInAppMessageHandlerEnabled(enabled: Boolean) {
+    UiThreadUtil.runOnUiThread {
+      asked.clear()
+      choices.clear()
+      Herald.inAppMessageDelegate = if (enabled) delegate else null
+    }
+  }
+
+  override fun setInAppMessageDisplayChoice(messageId: String, choice: String) {
+    UiThreadUtil.runOnUiThread {
+      asked.remove(messageId)
+      val decision = InAppDisplayDecision.valueOf(choice.uppercase())
+      // LATER leaves it pending: the SDK offers it again and JS is asked again.
+      if (decision != InAppDisplayDecision.LATER) {
+        choices[messageId] = decision
+        Herald.showNext()
+      }
+    }
+  }
+
+  override fun showNext() = Herald.showNext()
+
+  override fun onHostResume() {
+    pushPromise?.resolve(notificationsEnabled())
+    pushPromise = null
+  }
+
+  override fun onHostPause() = Unit
+  override fun onHostDestroy() = Unit
+
+  private fun notificationsEnabled() = NotificationManagerCompat.from(reactApplicationContext).areNotificationsEnabled()
+
+  // A card the SDK no longer has is ignored, as the native SDK does.
+  private fun card(id: String): ContentCard? = Herald.contentCards.value.firstOrNull { it.id == id }
+
+  companion object {
+    const val NAME = NativeHeraldReactNativeSpec.NAME
+
+    internal fun options(o: JSONObject): HeraldOptions {
+      val defaults = HeraldOptions()
+      // JS passes seconds (the iOS units); Android takes minutes and days, rounded up.
+      fun minutes(key: String): Long? = if (o.has(key)) (o.getDouble(key) / 60).let { Math.ceil(it).toLong() } else null
+      return HeraldOptions(
+        deviceDataCollection = if (o.has("deviceDataCollection")) {
+          DeviceDataCollection.valueOf(o.getString("deviceDataCollection").uppercase())
+        } else defaults.deviceDataCollection,
+        flushIntervalSeconds = o.optLong("flushInterval", defaults.flushIntervalSeconds),
+        flushAt = o.optInt("flushAt", defaults.flushAt),
+        inAppMinimumIntervalSeconds = o.optLong("inAppMinimumInterval", defaults.inAppMinimumIntervalSeconds),
+        logLevel = when (o.optString("logLevel")) {
+          "none" -> LogLevel.NONE
+          "error" -> LogLevel.ERROR
+          "info" -> LogLevel.INFO
+          "debug" -> LogLevel.DEBUG
+          "warning" -> LogLevel.WARN
+          else -> defaults.logLevel
+        },
+        trackExternalPushes = o.optBoolean("trackExternalPushes", defaults.trackExternalPushes),
+        foregroundSessionTimeoutMinutes = minutes("foregroundSessionTimeout"),
+        backgroundSessionTimeoutMinutes = minutes("backgroundSessionTimeout"),
+        trackLifecycleEvents = o.optBoolean("trackLifecycleEvents", defaults.trackLifecycleEvents),
+        trackDeepLinks = o.optBoolean("trackDeepLinks", defaults.trackDeepLinks),
+        trackDeepLinkQuery = o.optBoolean("trackDeepLinkQuery", defaults.trackDeepLinkQuery),
+        maxQueuedEventAgeDays = if (o.has("maxQueuedEventAge")) {
+          Math.ceil(o.getDouble("maxQueuedEventAge") / 86_400).toLong()
+        } else defaults.maxQueuedEventAgeDays,
+      )
+    }
+
+    internal fun map(json: String): Map<String, Any?> = unwrap(JSONObject(json)) as Map<String, Any?>
+
+    private fun unwrap(value: Any?): Any? = when (value) {
+      JSONObject.NULL -> null
+      is JSONObject -> value.keys().asSequence().associateWith { unwrap(value.get(it)) }
+      is JSONArray -> (0 until value.length()).map { unwrap(value.get(it)) }
+      else -> value
+    }
+
+    internal fun cardsJson(cards: List<ContentCard>): String = JSONArray(cards.map(::cardJson)).toString()
+
+    private fun cardJson(card: ContentCard) = JSONObject()
+      .put("id", card.id)
+      .put("type", card.type.name.lowercase())
+      .put("title", card.title ?: JSONObject.NULL)
+      .put("body", card.body ?: JSONObject.NULL)
+      .put("imageUrl", card.imageUrl ?: JSONObject.NULL)
+      .put("cta", card.cta ?: JSONObject.NULL)
+      .put("url", card.url ?: JSONObject.NULL)
+      .put("extras", JSONObject(card.extras))
+      .put("pinned", card.pinned)
+      .put("dismissible", card.dismissible)
+      .put("categories", JSONArray(card.categories))
+      .put("createdAt", card.createdAt)
+      .put("expiresAt", card.expiresAt ?: JSONObject.NULL)
+      .put("viewed", card.viewed)
+      .put("clicked", card.clicked)
+      .put("dismissed", card.dismissed)
+      .put("decisionId", card.decisionId ?: JSONObject.NULL)
+      .put("videoUrl", card.videoUrl ?: JSONObject.NULL)
+      .put("videoPosterUrl", card.videoPosterUrl ?: JSONObject.NULL)
+      .put("videoAutoplay", card.videoAutoplay)
+      .put(
+        "credit",
+        card.credit?.let {
+          JSONObject().put("name", it.name).put("profileUrl", it.profileUrl ?: JSONObject.NULL)
+            .put("sourceUrl", it.sourceUrl ?: JSONObject.NULL)
+        } ?: JSONObject.NULL,
+      )
+
+    internal fun messageJson(message: InAppMessage): JSONObject = JSONObject()
+      .put("id", message.id)
+      .put("type", message.type.name.lowercase())
+      .put("priority", message.priority)
+      .put("expiresAt", message.expiresAt ?: JSONObject.NULL)
+      .put("decisionId", message.decisionId ?: JSONObject.NULL)
+      .put(
+        "content",
+        JSONObject()
+          .put("header", message.content.header ?: JSONObject.NULL)
+          .put("body", message.content.body ?: JSONObject.NULL)
+          .put("imageUrl", message.content.imageUrl ?: JSONObject.NULL)
+          .put("videoUrl", message.content.videoUrl ?: JSONObject.NULL)
+          .put("html", message.content.html ?: JSONObject.NULL)
+          .put(
+            "buttons",
+            JSONArray(
+              message.content.buttons.map {
+                JSONObject().put("id", it.id).put("text", it.text)
+                  .put("action", it.action.type.name.lowercase())
+                  .put("url", it.action.value ?: JSONObject.NULL)
+              },
+            ),
+          ),
+      )
+  }
+}

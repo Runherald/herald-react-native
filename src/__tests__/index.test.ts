@@ -1,0 +1,182 @@
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+
+type Listener = (json: string) => void;
+const mockListeners: { cards: Listener[]; inApp: Listener[] } = { cards: [], inApp: [] };
+const mockRemoveInApp = jest.fn();
+
+jest.mock('../NativeHeraldReactNative', () => ({
+  __esModule: true,
+  default: {
+    configure: jest.fn(),
+    identify: jest.fn(),
+    setUserToken: jest.fn(),
+    reset: jest.fn(),
+    getHeraldId: jest.fn(() => '7K3M-9QXA'),
+    track: jest.fn(),
+    screen: jest.fn(),
+    trackPurchase: jest.fn(),
+    setAttributes: jest.fn(),
+    setEmail: jest.fn(),
+    setPhone: jest.fn(),
+    setSubscription: jest.fn(),
+    requestPushAuthorization: jest.fn(() => Promise.resolve(true)),
+    setPushToken: jest.fn(),
+    flush: jest.fn(),
+    setEnabled: jest.fn(),
+    isEnabled: jest.fn(() => false),
+    wipeData: jest.fn(),
+    refreshContentCards: jest.fn(),
+    getContentCards: jest.fn(() => Promise.resolve('[{"id":"c1","type":"classic"}]')),
+    logContentCardImpression: jest.fn(),
+    logContentCardClick: jest.fn(),
+    logContentCardDismissal: jest.fn(),
+    setInAppMessageHandlerEnabled: jest.fn(),
+    setInAppMessageDisplayChoice: jest.fn(),
+    showNext: jest.fn(),
+    onContentCardsChanged: jest.fn((l: Listener) => {
+      mockListeners.cards.push(l);
+      return { remove: jest.fn() };
+    }),
+    onInAppMessage: jest.fn((l: Listener) => {
+      mockListeners.inApp.push(l);
+      return { remove: mockRemoveInApp };
+    }),
+  },
+}));
+
+import Native from '../NativeHeraldReactNative';
+import { Herald, type ContentCard, type InAppMessage } from '../index';
+
+const native = Native as unknown as Record<string, jest.Mock>;
+const flushPromises = () => new Promise((resolve) => setImmediate(resolve));
+const message = { id: 'm1', type: 'modal' } as InAppMessage;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockListeners.cards = [];
+  mockListeners.inApp = [];
+  Herald.setInAppMessageHandler(null);
+  jest.clearAllMocks();
+});
+
+describe('Herald', () => {
+  it('passes configure options as JSON', () => {
+    Herald.configure('pk_test', 'https://herald.example.com', { logLevel: 'debug', flushAt: 5 });
+    expect(native.configure).toHaveBeenCalledWith(
+      'pk_test',
+      'https://herald.example.com',
+      '{"logLevel":"debug","flushAt":5}'
+    );
+    Herald.configure('pk_test', 'https://herald.example.com');
+    expect(native.configure).toHaveBeenLastCalledWith('pk_test', 'https://herald.example.com', '{}');
+  });
+
+  it('serializes properties and fills defaults', () => {
+    Herald.identify('u1', { plan: 'pro', tags: ['a'], nested: { n: 1 } });
+    expect(native.identify).toHaveBeenCalledWith('u1', '{"plan":"pro","tags":["a"],"nested":{"n":1}}');
+    Herald.identify('u2');
+    expect(native.identify).toHaveBeenLastCalledWith('u2', '{}');
+
+    Herald.track('signup');
+    expect(native.track).toHaveBeenCalledWith('signup', '{}', null);
+    Herald.track('signup', { step: 2 }, '1-0-0');
+    expect(native.track).toHaveBeenLastCalledWith('signup', '{"step":2}', '1-0-0');
+
+    Herald.screen('Home');
+    expect(native.screen).toHaveBeenCalledWith('Home', '{}');
+
+    Herald.trackPurchase('sku', 4.99, 'USD');
+    expect(native.trackPurchase).toHaveBeenCalledWith('sku', 4.99, 'USD', 1, '{}');
+  });
+
+  it('sends one attribute as a one-key map', () => {
+    Herald.setAttribute('plan', null);
+    expect(native.setAttributes).toHaveBeenCalledWith('{"plan":null}');
+    Herald.setAttributes({ a: 1, b: true });
+    expect(native.setAttributes).toHaveBeenLastCalledWith('{"a":1,"b":true}');
+  });
+
+  it('forwards simple calls unchanged', async () => {
+    Herald.setUserToken(null);
+    Herald.reset();
+    Herald.setEmail('a@example.com');
+    Herald.setPhone(null);
+    Herald.setSubscription('push', 'opted_in');
+    Herald.setPushToken('abcd');
+    Herald.flush();
+    Herald.setEnabled(false);
+    Herald.wipeData();
+    Herald.refreshContentCards();
+    Herald.showNext();
+    expect(native.setUserToken).toHaveBeenCalledWith(null);
+    expect(native.reset).toHaveBeenCalled();
+    expect(native.setEmail).toHaveBeenCalledWith('a@example.com');
+    expect(native.setPhone).toHaveBeenCalledWith(null);
+    expect(native.setSubscription).toHaveBeenCalledWith('push', 'opted_in');
+    expect(native.setPushToken).toHaveBeenCalledWith('abcd');
+    expect(native.flush).toHaveBeenCalled();
+    expect(native.setEnabled).toHaveBeenCalledWith(false);
+    expect(native.wipeData).toHaveBeenCalled();
+    expect(native.refreshContentCards).toHaveBeenCalled();
+    expect(native.showNext).toHaveBeenCalled();
+    expect(Herald.heraldId).toBe('7K3M-9QXA');
+    expect(Herald.isEnabled).toBe(false);
+    await expect(Herald.requestPushAuthorization()).resolves.toBe(true);
+  });
+
+  it('parses content cards and logs by card id', async () => {
+    const cards = await Herald.getContentCards();
+    expect(cards).toEqual([{ id: 'c1', type: 'classic' }]);
+
+    const seen: ContentCard[][] = [];
+    Herald.addContentCardsListener((c) => seen.push(c));
+    mockListeners.cards[0]!('[{"id":"c2","type":"image_only"}]');
+    expect(seen).toEqual([[{ id: 'c2', type: 'image_only' }]]);
+
+    const card = cards[0]!;
+    Herald.logImpression(card);
+    Herald.logClick(card);
+    Herald.logDismissal(card);
+    expect(native.logContentCardImpression).toHaveBeenCalledWith('c1');
+    expect(native.logContentCardClick).toHaveBeenCalledWith('c1');
+    expect(native.logContentCardDismissal).toHaveBeenCalledWith('c1');
+  });
+});
+
+describe('in-app message handler', () => {
+  it('enables the native delegate and returns the handler choice', async () => {
+    const handler = jest.fn(() => 'later' as const);
+    Herald.setInAppMessageHandler(handler);
+    expect(native.setInAppMessageHandlerEnabled).toHaveBeenCalledWith(true);
+
+    mockListeners.inApp[0]!(JSON.stringify(message));
+    await flushPromises();
+    expect(handler).toHaveBeenCalledWith(message);
+    expect(native.setInAppMessageDisplayChoice).toHaveBeenCalledWith('m1', 'later');
+  });
+
+  it('awaits an async handler', async () => {
+    Herald.setInAppMessageHandler(async () => 'discard' as const);
+    mockListeners.inApp[0]!(JSON.stringify(message));
+    await flushPromises();
+    expect(native.setInAppMessageDisplayChoice).toHaveBeenCalledWith('m1', 'discard');
+  });
+
+  it('shows the message when the handler throws', async () => {
+    Herald.setInAppMessageHandler(() => {
+      throw new Error('boom');
+    });
+    mockListeners.inApp[0]!(JSON.stringify(message));
+    await flushPromises();
+    expect(native.setInAppMessageDisplayChoice).toHaveBeenCalledWith('m1', 'display');
+  });
+
+  it('subscribes once and unsubscribes on null', () => {
+    Herald.setInAppMessageHandler(() => 'display');
+    Herald.setInAppMessageHandler(() => 'later');
+    expect(native.onInAppMessage).toHaveBeenCalledTimes(1);
+    Herald.setInAppMessageHandler(null);
+    expect(mockRemoveInApp).toHaveBeenCalledTimes(1);
+    expect(native.setInAppMessageHandlerEnabled).toHaveBeenLastCalledWith(false);
+  });
+});
