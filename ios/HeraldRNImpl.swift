@@ -66,6 +66,9 @@ public final class HeraldRNImpl: NSObject {
   @objc public func setUserToken(_ token: String?) { Herald.shared.setUserToken(token) }
   @objc public func reset() { Herald.shared.reset() }
   @objc public func heraldId() -> String? { Herald.shared.heraldId }
+  @objc public func experience(_ key: String) -> String? {
+    Herald.shared.experience(key).flatMap { try? JSONEncoder().encode($0) }.map { String(decoding: $0, as: UTF8.self) }
+  }
 
   @objc public func track(_ event: String, propertiesJson: String, schemaVersion: String?) {
     Herald.shared.track(event, properties: Self.values(propertiesJson), schemaVersion: schemaVersion)

@@ -25,7 +25,7 @@ Android `minSdkVersion` 26. The podspec pulls `HeraldSDK` and `HeraldUI` 0.6.x t
 
 ## What it wraps
 
-`configure`, `identify`, `setUserToken`, `reset`, `heraldId`, `track`, `screen`, `trackPurchase`, `setAttribute(s)`,
+`configure`, `identify`, `setUserToken`, `reset`, `heraldId`, `experience` (needs the native SDKs 0.7.0), `track`, `screen`, `trackPurchase`, `setAttribute(s)`,
 `setEmail`, `setPhone`, `setSubscription`, `requestPushAuthorization`, `setPushToken`, `flush`, `setEnabled`,
 `isEnabled`, `wipeData`, `refreshContentCards`, `getContentCards`, `addContentCardsListener`, `logImpression`,
 `logClick`, `logDismissal` (cards), `setInAppMessageHandler` and `showNext`.

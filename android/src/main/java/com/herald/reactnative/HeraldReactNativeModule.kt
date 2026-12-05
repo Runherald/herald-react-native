@@ -71,6 +71,7 @@ class HeraldReactNativeModule(reactContext: ReactApplicationContext) :
   override fun setUserToken(token: String?) = Herald.setUserToken(token)
   override fun reset() = Herald.reset()
   override fun getHeraldId(): String? = Herald.heraldId
+  override fun getExperience(key: String): String? = Herald.experience(key)?.let { JSONObject(it).toString() }
 
   override fun track(event: String, propertiesJson: String, schemaVersion: String?) =
     Herald.track(event, map(propertiesJson), schemaVersion)

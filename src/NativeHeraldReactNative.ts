@@ -13,6 +13,8 @@ export interface Spec extends TurboModule {
   setUserToken(token: string | null): void;
   reset(): void;
   getHeraldId(): string | null;
+  /** The experience's value as JSON, or null. */
+  getExperience(key: string): string | null;
 
   track(event: string, propertiesJson: string, schemaVersion: string | null): void;
   screen(name: string, propertiesJson: string): void;

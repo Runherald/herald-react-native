@@ -50,6 +50,11 @@
   return [_impl heraldId];
 }
 
+- (NSString *_Nullable)getExperience:(NSString *)key
+{
+  return [_impl experience:key];
+}
+
 - (void)track:(NSString *)event propertiesJson:(NSString *)propertiesJson schemaVersion:(NSString *_Nullable)schemaVersion
 {
   [_impl track:event propertiesJson:propertiesJson schemaVersion:schemaVersion];

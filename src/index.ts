@@ -56,6 +56,15 @@ export const Herald = {
   get heraldId(): string | null {
     return Native.getHeraldId();
   },
+  /**
+   * The signed-in person's value for an experience (for example "onboarding_flow") from the last sync, or null: before
+   * the first sync, for an unknown key, and for people who aren't signed in. Keep your own default then. Reading a
+   * value reports `experience_viewed` once per session.
+   */
+  experience(key: string): Record<string, unknown> | null {
+    const json = Native.getExperience(key);
+    return json == null ? null : (JSON.parse(json) as Record<string, unknown>);
+  },
 
   track(event: string, properties: Properties = {}, schemaVersion: string | null = null): void {
     Native.track(event, JSON.stringify(properties), schemaVersion);

@@ -12,6 +12,7 @@ jest.mock('../NativeHeraldReactNative', () => ({
     setUserToken: jest.fn(),
     reset: jest.fn(),
     getHeraldId: jest.fn(() => '7K3M-9QXA'),
+    getExperience: jest.fn((key: string) => (key === 'onboarding_flow' ? '{"steps":1}' : null)),
     track: jest.fn(),
     screen: jest.fn(),
     trackPurchase: jest.fn(),
@@ -135,6 +136,8 @@ describe('Herald', () => {
     expect(native.refreshContentCards).toHaveBeenCalled();
     expect(native.showNext).toHaveBeenCalled();
     expect(Herald.heraldId).toBe('7K3M-9QXA');
+    expect(Herald.experience('onboarding_flow')).toEqual({ steps: 1 });
+    expect(Herald.experience('unknown')).toBeNull();
     expect(Herald.isEnabled).toBe(false);
     await expect(Herald.requestPushAuthorization()).resolves.toBe(true);
   });
