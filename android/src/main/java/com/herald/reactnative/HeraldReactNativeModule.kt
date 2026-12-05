@@ -10,6 +10,7 @@ import com.facebook.react.bridge.LifecycleEventListener
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.UiThreadUtil
+import com.herald.sdk.Banner
 import com.herald.sdk.ContentCard
 import com.herald.sdk.DeviceDataCollection
 import com.herald.sdk.Herald
@@ -119,6 +120,11 @@ class HeraldReactNativeModule(reactContext: ReactApplicationContext) :
   override fun logContentCardClick(cardId: String) = card(cardId)?.let(Herald::logClick) ?: Unit
   override fun logContentCardDismissal(cardId: String) = card(cardId)?.let(Herald::logDismissal) ?: Unit
 
+  override fun getBanner(placement: String, promise: Promise) =
+    promise.resolve(Herald.banner(placement)?.let { bannerJson(it).toString() } ?: "null")
+  override fun logBannerImpression(bannerId: String) = banner(bannerId)?.let(Herald::logImpression) ?: Unit
+  override fun logBannerClick(bannerId: String) = banner(bannerId)?.let(Herald::logClick) ?: Unit
+
   override fun setInAppMessageHandlerEnabled(enabled: Boolean) {
     UiThreadUtil.runOnUiThread {
       decisions.reset()
@@ -146,6 +152,7 @@ class HeraldReactNativeModule(reactContext: ReactApplicationContext) :
 
   // A card the SDK no longer has is ignored, as the native SDK does.
   private fun card(id: String): ContentCard? = Herald.contentCards.value.firstOrNull { it.id == id }
+  private fun banner(id: String): Banner? = Herald.banners.value.firstOrNull { it.id == id }
 
   companion object {
     const val NAME = NativeHeraldReactNativeSpec.NAME
@@ -205,6 +212,17 @@ class HeraldReactNativeModule(reactContext: ReactApplicationContext) :
     }
 
     internal fun cardsJson(cards: List<ContentCard>): String = JSONArray(cards.map(::cardJson)).toString()
+
+    internal fun bannerJson(banner: Banner): JSONObject = JSONObject()
+      .put("id", banner.id)
+      .put("placement", banner.placement)
+      .put("title", banner.title ?: JSONObject.NULL)
+      .put("body", banner.body ?: JSONObject.NULL)
+      .put("imageUrl", banner.imageUrl ?: JSONObject.NULL)
+      .put("cta", banner.cta ?: JSONObject.NULL)
+      .put("url", banner.url ?: JSONObject.NULL)
+      .put("expiresAt", banner.expiresAt ?: JSONObject.NULL)
+      .put("decisionId", banner.decisionId ?: JSONObject.NULL)
 
     private fun cardJson(card: ContentCard) = JSONObject()
       .put("id", card.id)

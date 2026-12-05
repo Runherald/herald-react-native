@@ -56,6 +56,19 @@ export type ContentCard = {
   credit: MediaCredit | null;
 };
 
+/** The banner Herald picked for this person in one placement. Timestamps are epoch milliseconds. */
+export type Banner = {
+  id: string;
+  placement: string;
+  title: string | null;
+  body: string | null;
+  imageUrl: string | null;
+  cta: string | null;
+  url: string | null;
+  expiresAt: number | null;
+  decisionId: string | null;
+};
+
 export type InAppMessageButton = {
   id: string;
   text: string;

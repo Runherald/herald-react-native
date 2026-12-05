@@ -42,6 +42,10 @@ export interface Spec extends TurboModule {
   logContentCardClick(cardId: string): void;
   logContentCardDismissal(cardId: string): void;
 
+  getBanner(placement: string): Promise<string>;
+  logBannerImpression(bannerId: string): void;
+  logBannerClick(bannerId: string): void;
+
   setInAppMessageHandlerEnabled(enabled: boolean): void;
   setInAppMessageDisplayChoice(messageId: string, choice: string): void;
   showNext(): void;

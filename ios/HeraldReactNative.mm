@@ -148,6 +148,23 @@
   [_impl logContentCardDismissal:cardId];
 }
 
+- (void)getBanner:(NSString *)placement resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  [_impl banner:placement completion:^(NSString *json) {
+    resolve(json);
+  }];
+}
+
+- (void)logBannerImpression:(NSString *)bannerId
+{
+  [_impl logBannerImpression:bannerId];
+}
+
+- (void)logBannerClick:(NSString *)bannerId
+{
+  [_impl logBannerClick:bannerId];
+}
+
 - (void)setInAppMessageHandlerEnabled:(BOOL)enabled
 {
   [_impl setInAppMessageHandlerEnabled:enabled];

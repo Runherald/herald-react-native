@@ -148,6 +148,26 @@ public final class HeraldRNImpl: NSObject {
   @objc public func logContentCardClick(_ id: String) { withCard(id) { Herald.shared.logClick($0) } }
   @objc public func logContentCardDismissal(_ id: String) { withCard(id) { Herald.shared.logDismissal($0) } }
 
+  @objc public func banner(_ placement: String, completion: @escaping (String) -> Void) {
+    DispatchQueue.main.async {
+      MainActor.assumeIsolated {
+        completion(Herald.shared.banner(for: placement).map { Self.json(Self.bannerObject($0)) } ?? "null")
+      }
+    }
+  }
+
+  /// A banner the SDK no longer has is ignored, as for cards.
+  private func withBanner(_ id: String, _ body: @escaping (Banner) -> Void) {
+    DispatchQueue.main.async {
+      MainActor.assumeIsolated {
+        if let banner = Herald.shared.banners.banners.first(where: { $0.id == id }) { body(banner) }
+      }
+    }
+  }
+
+  @objc public func logBannerImpression(_ id: String) { withBanner(id) { Herald.shared.logImpression($0) } }
+  @objc public func logBannerClick(_ id: String) { withBanner(id) { Herald.shared.logClick($0) } }
+
   @objc public func setInAppMessageHandlerEnabled(_ enabled: Bool) {
     DispatchQueue.main.async {
       MainActor.assumeIsolated {
@@ -189,6 +209,20 @@ public final class HeraldRNImpl: NSObject {
 
   private static func ms(_ date: Date?) -> Any {
     date.map { ($0.timeIntervalSince1970 * 1000).rounded() } ?? NSNull()
+  }
+
+  static func bannerObject(_ banner: Banner) -> [String: Any] {
+    [
+      "id": banner.id,
+      "placement": banner.placement,
+      "title": banner.title ?? NSNull(),
+      "body": banner.body ?? NSNull(),
+      "imageUrl": banner.imageUrl?.absoluteString ?? NSNull(),
+      "cta": banner.cta ?? NSNull(),
+      "url": banner.url?.absoluteString ?? NSNull(),
+      "expiresAt": ms(banner.expiresAt),
+      "decisionId": banner.decisionId ?? NSNull(),
+    ]
   }
 
   static func cardObject(_ card: ContentCard) -> [String: Any] {

@@ -1,5 +1,6 @@
 import Native from './NativeHeraldReactNative';
 import type {
+  Banner,
   ContentCard,
   HeraldOptions,
   HeraldValue,
@@ -134,6 +135,20 @@ export const Herald = {
   },
   logDismissal(card: ContentCard): void {
     Native.logContentCardDismissal(card.id);
+  },
+
+  /**
+   * The banner for `placement` (such as `"home_top"`), or null when there is none for this person. Draw it
+   * yourself; report what happened with `logBannerImpression` (once per showing) and `logBannerClick`.
+   */
+  async getBanner(placement: string): Promise<Banner | null> {
+    return JSON.parse(await Native.getBanner(placement)) as Banner | null;
+  },
+  logBannerImpression(banner: Banner): void {
+    Native.logBannerImpression(banner.id);
+  },
+  logBannerClick(banner: Banner): void {
+    Native.logBannerClick(banner.id);
   },
 
   /**

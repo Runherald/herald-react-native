@@ -30,6 +30,11 @@ jest.mock('../NativeHeraldReactNative', () => ({
     logContentCardImpression: jest.fn(),
     logContentCardClick: jest.fn(),
     logContentCardDismissal: jest.fn(),
+    getBanner: jest.fn((placement: string) =>
+      Promise.resolve(placement === 'home_top' ? '{"id":"b1","placement":"home_top"}' : 'null')
+    ),
+    logBannerImpression: jest.fn(),
+    logBannerClick: jest.fn(),
     setInAppMessageHandlerEnabled: jest.fn(),
     setInAppMessageDisplayChoice: jest.fn(),
     showNext: jest.fn(),
@@ -150,6 +155,18 @@ describe('Herald', () => {
     expect(native.logContentCardImpression).toHaveBeenCalledWith('c1');
     expect(native.logContentCardClick).toHaveBeenCalledWith('c1');
     expect(native.logContentCardDismissal).toHaveBeenCalledWith('c1');
+  });
+});
+
+describe('banners', () => {
+  it('returns the placement banner or null, and logs by banner id', async () => {
+    const banner = await Herald.getBanner('home_top');
+    expect(banner).toEqual({ id: 'b1', placement: 'home_top' });
+    await expect(Herald.getBanner('feed_top')).resolves.toBeNull();
+    Herald.logBannerImpression(banner!);
+    Herald.logBannerClick(banner!);
+    expect(native.logBannerImpression).toHaveBeenCalledWith('b1');
+    expect(native.logBannerClick).toHaveBeenCalledWith('b1');
   });
 });
 

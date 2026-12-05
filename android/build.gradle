@@ -37,7 +37,7 @@ android {
 }
 
 // The React Native Gradle plugin adds the JitPack repository the Herald modules come from.
-def heraldVersion = "0.6.0"
+def heraldVersion = "0.7.0"
 
 dependencies {
   implementation "com.facebook.react:react-android"
