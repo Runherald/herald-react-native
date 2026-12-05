@@ -66,7 +66,7 @@ export type InAppMessageButton = {
 /** The message the native presenter is about to show. `expiresAt` is epoch milliseconds. */
 export type InAppMessage = {
   id: string;
-  type: 'slideup' | 'modal' | 'full' | 'html';
+  type: 'slideup' | 'modal' | 'full' | 'html' | 'survey';
   priority: number;
   expiresAt: number | null;
   decisionId: string | null;
