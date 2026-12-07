@@ -216,6 +216,8 @@ describe('in-app message handler', () => {
     Herald.setInAppMessageHandler(() => 'display');
     Herald.setInAppMessageHandler(() => 'later');
     expect(native.onInAppMessage).toHaveBeenCalledTimes(1);
+    // Audit K2-07: a handler swap must not reset native's pending answers (enabling again would).
+    expect(native.setInAppMessageHandlerEnabled).toHaveBeenCalledTimes(1);
     Herald.setInAppMessageHandler(null);
     expect(mockRemoveInApp).toHaveBeenCalledTimes(1);
     expect(native.setInAppMessageHandlerEnabled).toHaveBeenLastCalledWith(false);
