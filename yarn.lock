@@ -1539,9 +1539,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@herald/react-native-example@workspace:example":
+"@runherald/react-native-example@workspace:example":
   version: 0.0.0-use.local
-  resolution: "@herald/react-native-example@workspace:example"
+  resolution: "@runherald/react-native-example@workspace:example"
   dependencies:
     "@babel/core": "npm:^7.25.2"
     "@babel/preset-env": "npm:^7.25.3"
@@ -1561,9 +1561,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@herald/react-native@workspace:.":
+"@runherald/react-native@workspace:.":
   version: 0.0.0-use.local
-  resolution: "@herald/react-native@workspace:."
+  resolution: "@runherald/react-native@workspace:."
   dependencies:
     "@jest/globals": "npm:^29.7.0"
     "@react-native/babel-preset": "npm:0.88.0"

@@ -12,7 +12,7 @@ Pod::Spec.new do |s|
 
   # HeraldSDK needs iOS 16.
   s.platforms    = { :ios => "16.0" }
-  s.source       = { :git => "https://github.com/ender1311/herald.git", :tag => "react-native-#{s.version}" }
+  s.source       = { :git => "https://github.com/Runherald/herald-react-native.git", :tag => s.version.to_s }
 
   s.source_files = "ios/*.{h,m,mm,swift}"
   s.private_header_files = "ios/*.h"
@@ -21,7 +21,7 @@ Pod::Spec.new do |s|
 
   # herald-ios is a Swift package; React Native adds it to the Pods project (React Native 0.75 and later).
   spm_dependency(s,
-    url: "https://github.com/ender1311/herald-ios.git",
+    url: "https://github.com/Runherald/herald-ios.git",
     requirement: { kind: "upToNextMinorVersion", minimumVersion: "0.7.0" },
     products: ["HeraldSDK", "HeraldUI"]
   )

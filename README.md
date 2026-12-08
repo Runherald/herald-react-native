@@ -1,7 +1,7 @@
-# @herald/react-native
+# @runherald/react-native
 
-React Native wrapper for the Herald iOS ([herald-ios](https://github.com/ender1311/herald-ios)) and Android
-([herald-android](https://github.com/ender1311/herald-android)) SDKs. It is a TurboModule (New Architecture) and a
+React Native wrapper for the Herald iOS ([herald-ios](https://github.com/Runherald/herald-ios)) and Android
+([herald-android](https://github.com/Runherald/herald-android)) SDKs. It is a TurboModule (New Architecture) and a
 thin layer: every call goes to the native SDK, and in-app messages are drawn by the native default views.
 
 Guide: [Quickstart: React Native](https://heraldsdk.com/docs/overview/quickstart-react-native).
@@ -11,12 +11,8 @@ Guide: [Quickstart: React Native](https://heraldsdk.com/docs/overview/quickstart
 The package is not on npm yet (`"private": true` in `package.json` guards against an accidental publish).
 
 ```sh
-# pnpm: a folder of a git repository
-pnpm add "github:ender1311/herald#path:/sdks/react-native"
-
-# npm or Yarn: pack a checkout, then install the tarball
-(cd herald/sdks/react-native && npm pack)
-npm install ./herald/sdks/react-native/herald-react-native-0.6.0.tgz
+npm install "github:Runherald/herald-react-native#0.6.0"
+# or: yarn add / pnpm add "github:Runherald/herald-react-native#0.6.0"
 ```
 
 Requirements: React Native 0.88+ (the version built and tested) with the New Architecture; iOS 16 (`platform :ios, '16.0'` in the Podfile);

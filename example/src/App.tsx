@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button, FlatList, Platform, SafeAreaView, StyleSheet, Text, View } from 'react-native';
-import { Herald, type ContentCard } from '@herald/react-native';
+import { Herald, type ContentCard } from '@runherald/react-native';
 
 // Replace with your connection's app key and Herald base URL (Mobile SDK card in the console).
 // Android configures natively in MainApplication.kt, so the SDK sees the first activity and push taps.

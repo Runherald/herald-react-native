@@ -1,5 +1,5 @@
 {
-  "name": "@herald/react-native-example",
+  "name": "@runherald/react-native-example",
   "version": "0.0.1",
   "private": true,
   "scripts": {

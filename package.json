@@ -1,5 +1,5 @@
 {
-  "name": "@herald/react-native",
+  "name": "@runherald/react-native",
   "version": "0.6.0",
   "description": "React Native wrapper for the Herald iOS and Android SDKs",
   "main": "./src/index.ts",
@@ -20,7 +20,7 @@
     "!**/.*"
   ],
   "scripts": {
-    "example": "yarn workspace @herald/react-native-example",
+    "example": "yarn workspace @runherald/react-native-example",
     "typecheck": "tsc",
     "test": "jest"
   },
@@ -31,9 +31,9 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ender1311/herald.git"
+    "url": "git+https://github.com/Runherald/herald-react-native.git"
   },
-  "author": "Dan Luk <dev@beaconfrontier.com> (https://github.com/ender1311)",
+  "author": "Herald (https://heraldsdk.com)",
   "license": "Apache-2.0",
   "homepage": "https://heraldsdk.com/docs/overview/quickstart-react-native",
   "devDependencies": {
