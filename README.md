@@ -6,13 +6,11 @@ thin layer: every call goes to the native SDK, and in-app messages are drawn by 
 
 Guide: [Quickstart: React Native](https://heraldsdk.com/docs/overview/quickstart-react-native).
 
-## Install (from git)
-
-The package is not on npm yet (`"private": true` in `package.json` guards against an accidental publish).
+## Install
 
 ```sh
-npm install "github:Runherald/herald-react-native#0.6.0"
-# or: yarn add / pnpm add "github:Runherald/herald-react-native#0.6.0"
+npm install @runherald/react-native
+# or: yarn add / pnpm add @runherald/react-native
 ```
 
 Requirements: React Native 0.88+ (the version built and tested) with the New Architecture; iOS 16 (`platform :ios, '16.0'` in the Podfile);
@@ -66,8 +64,8 @@ Herald. The repo root's checks (`bun run check`) skip this folder; run the comma
 
 ## Publishing
 
-Not done yet; Dan's step. To publish to npm: remove `"private": true`, set `version` to the native SDK version it
-wraps, and run `npm publish --access public` from this folder (the `files` list ships `src`, `android`, `ios` and the
+Published to npm as `@runherald/react-native`. For a new version, bump `version` and the CHANGELOG, then run
+`npm publish --access public` from this folder (the `files` list ships `src`, `android`, `ios` and the
 podspec). The package ships TypeScript source, which Metro compiles.
 
 License: Apache 2.0.

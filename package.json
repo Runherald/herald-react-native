@@ -76,6 +76,5 @@
       "<rootDir>/example/node_modules"
     ]
   },
-  "react-native": "./src/index.ts",
-  "private": true
+  "react-native": "./src/index.ts"
 }
