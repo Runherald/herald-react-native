@@ -167,15 +167,17 @@ export const Herald = {
    */
   setInAppMessageHandler(handler: InAppMessageHandler | null): void {
     inAppHandler = handler;
+    // Native only on an on/off change: enabling resets its pending answers, which a handler swap must keep.
     if (handler && !inAppSubscription) {
       inAppSubscription = Native.onInAppMessage((json) => {
         if (inAppHandler) void answer(JSON.parse(json) as InAppMessage, inAppHandler);
       });
+      Native.setInAppMessageHandlerEnabled(true);
     } else if (!handler && inAppSubscription) {
       inAppSubscription.remove();
       inAppSubscription = null;
+      Native.setInAppMessageHandlerEnabled(false);
     }
-    Native.setInAppMessageHandlerEnabled(handler !== null);
   },
   /** Offers the highest-priority pending message now; the handler is asked again. */
   showNext(): void {
