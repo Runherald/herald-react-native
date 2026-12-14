@@ -2,6 +2,7 @@ import Combine
 import Foundation
 import HeraldSDK
 import HeraldUI
+import UIKit
 
 /// The Swift side of the HeraldReactNative TurboModule. `HeraldReactNative.mm` forwards each call here.
 /// Objects arrive and leave as JSON strings.
@@ -195,6 +196,16 @@ public final class HeraldRNImpl: NSObject {
 
   @objc public func showNext() { Herald.shared.showNext() }
 
+  @objc public func registerAnchor(_ id: String, x: Double, y: Double, width: Double, height: Double) {
+    DispatchQueue.main.async {
+      MainActor.assumeIsolated { AnchorProxies.set(id, CGRect(x: x, y: y, width: width, height: height)) }
+    }
+  }
+
+  @objc public func unregisterAnchor(_ id: String) {
+    DispatchQueue.main.async { MainActor.assumeIsolated { AnchorProxies.remove(id) } }
+  }
+
   // MARK: - JSON
 
   private static func object(_ json: String) -> [String: Any] {
@@ -303,5 +314,33 @@ final class InAppHandler: InAppMessageDelegate {
     if let stored = offer.stored { return stored }
     if offer.ask { emit(HeraldRNImpl.json(HeraldRNImpl.messageObject(message))) }
     return .later
+  }
+}
+
+/// Invisible stand-ins for anchors that React Native draws: laid over the app's window at the JS view's rect, they
+/// never take touches, and HeraldUI's tooltip points at them through the native `registerAnchor`. Removing one takes
+/// the anchor off screen (the SDK holds it weakly and needs a window).
+@MainActor
+enum AnchorProxies {
+  private static var views: [String: UIView] = [:]
+
+  /// `frame` in window points.
+  static func set(_ id: String, _ frame: CGRect) {
+    guard let window = appWindow else { return }
+    let view = views[id] ?? UIView()
+    view.isUserInteractionEnabled = false
+    view.frame = frame
+    if view.superview !== window { window.addSubview(view) }
+    views[id] = view
+    // Every update: a tooltip that waited while the anchor was off screen is offered again.
+    Herald.registerAnchor(id, view)
+  }
+
+  static func remove(_ id: String) { views.removeValue(forKey: id)?.removeFromSuperview() }
+
+  /// The app's own window, not Herald's message overlay (one level above).
+  private static var appWindow: UIWindow? {
+    UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+      .first { $0.windowLevel == .normal && !$0.isHidden }
   }
 }

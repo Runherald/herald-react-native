@@ -51,6 +51,9 @@ export interface Spec extends TurboModule {
   setInAppMessageHandlerEnabled(enabled: boolean): void;
   setInAppMessageDisplayChoice(messageId: string, choice: string): void;
   showNext(): void;
+  /** The anchor's rect in window points (iOS) or dp (Android). */
+  registerAnchor(anchorId: string, x: number, y: number, width: number, height: number): void;
+  unregisterAnchor(anchorId: string): void;
 
   readonly onContentCardsChanged: CodegenTypes.EventEmitter<string>;
   readonly onInAppMessage: CodegenTypes.EventEmitter<string>;

@@ -13,6 +13,7 @@ import type {
 } from './types';
 
 export type * from './types';
+export { HeraldAnchor } from './HeraldAnchor';
 
 type Subscription = { remove(): void };
 

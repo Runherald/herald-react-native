@@ -22,7 +22,8 @@ Android `minSdkVersion` 26. The podspec pulls `HeraldSDK` and `HeraldUI` 0.6.x t
 `configure`, `identify`, `setUserToken`, `reset`, `heraldId`, `experience` (needs the native SDKs 0.7.0), `track`, `screen`, `trackPurchase`, `setAttribute(s)`,
 `setEmail`, `setPhone`, `setSubscription`, `requestPushAuthorization`, `setPushToken`, `flush`, `setEnabled`,
 `isEnabled`, `wipeData`, `refreshContentCards`, `getContentCards`, `addContentCardsListener`, `logImpression`,
-`logClick`, `logDismissal` (cards), `setInAppMessageHandler` and `showNext`.
+`logClick`, `logDismissal` (cards), `setInAppMessageHandler` and `showNext`, and a `<HeraldAnchor id="...">` component
+for tooltip anchors.
 
 Push token registration (iOS) and push tap handling (both platforms) stay in native code, because they happen before
 JavaScript loads; on Android, call `Herald.configure` natively in `MainApplication.onCreate`. Live Activities, push
@@ -31,6 +32,10 @@ stories, geofences, consent, location and the debug calls are native only for no
 Objects cross the bridge as JSON strings (`src/NativeHeraldReactNative.ts`), parsed by the native SDKs' own types.
 The in-app handler works through the native delegate: it answers `later` at once, sends the message to JavaScript,
 and applies the answer with `showNext()`.
+
+`HeraldAnchor` measures its children in the window on mount and on layout; the bridge lays an invisible view that
+never takes touches over the window at that rect and registers it with the native `registerAnchor`. A scroll doesn't
+move it, so use it outside scroll views.
 
 ## Develop
 

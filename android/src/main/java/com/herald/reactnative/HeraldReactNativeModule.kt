@@ -1,9 +1,13 @@
 package com.herald.reactnative
 
 import android.Manifest
+import android.app.Activity
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.facebook.react.bridge.LifecycleEventListener
@@ -22,6 +26,7 @@ import com.herald.sdk.LogLevel
 import com.herald.sdk.SubscriptionChannel
 import com.herald.sdk.SubscriptionState
 import com.herald.ui.HeraldInAppPresenter
+import com.herald.ui.registerAnchor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,6 +34,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.roundToInt
 
 class HeraldReactNativeModule(reactContext: ReactApplicationContext) :
   NativeHeraldReactNativeSpec(reactContext), LifecycleEventListener {
@@ -141,6 +147,17 @@ class HeraldReactNativeModule(reactContext: ReactApplicationContext) :
 
   override fun showNext() = Herald.showNext()
 
+  override fun registerAnchor(anchorId: String, x: Double, y: Double, width: Double, height: Double) {
+    UiThreadUtil.runOnUiThread {
+      val activity = reactApplicationContext.currentActivity ?: return@runOnUiThread
+      AnchorProxies.set(activity, anchorId, pixels(x, y, width, height, activity.resources.displayMetrics.density))
+    }
+  }
+
+  override fun unregisterAnchor(anchorId: String) {
+    UiThreadUtil.runOnUiThread { AnchorProxies.remove(anchorId) }
+  }
+
   override fun onHostResume() {
     pushPromise?.resolve(notificationsEnabled())
     pushPromise = null
@@ -171,6 +188,10 @@ class HeraldReactNativeModule(reactContext: ReactApplicationContext) :
       "discard" -> InAppDisplayDecision.DISCARD
       else -> InAppDisplayDecision.DISPLAY
     }
+
+    /** A window rect in dp as pixels: left, top, width, height. */
+    internal fun pixels(x: Double, y: Double, width: Double, height: Double, density: Float): IntArray =
+      doubleArrayOf(x, y, width, height).map { (it * density).roundToInt() }.toIntArray()
 
     internal fun options(o: JSONObject): HeraldOptions {
       val defaults = HeraldOptions()
@@ -279,5 +300,35 @@ class HeraldReactNativeModule(reactContext: ReactApplicationContext) :
             ),
           ),
       )
+  }
+}
+
+/**
+ * Invisible stand-ins for anchors that React Native draws: laid over the window at the JS view's rect, they never take
+ * touches or TalkBack focus, and herald-ui's tooltip points at them through the native `registerAnchor`. Removing one
+ * takes the anchor off screen. Main thread only.
+ */
+internal object AnchorProxies {
+  private val views = mutableMapOf<String, View>()
+
+  /** [bounds] in window pixels: left, top, width, height. */
+  fun set(activity: Activity, id: String, bounds: IntArray) {
+    val decor = activity.window.decorView as ViewGroup
+    val params = FrameLayout.LayoutParams(bounds[2], bounds[3]).apply { leftMargin = bounds[0]; topMargin = bounds[1] }
+    val view = views[id]?.takeIf { it.parent === decor }
+    if (view != null) {
+      view.layoutParams = params
+    } else {
+      remove(id) // left on another activity's window
+      val proxy = View(activity).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+      decor.addView(proxy, params)
+      views[id] = proxy
+    }
+    // Every update: a tooltip that waited while the anchor was off screen is offered again.
+    Herald.registerAnchor(id, views.getValue(id))
+  }
+
+  fun remove(id: String) {
+    views.remove(id)?.let { (it.parent as? ViewGroup)?.removeView(it) }
   }
 }

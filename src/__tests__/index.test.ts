@@ -39,6 +39,8 @@ jest.mock('../NativeHeraldReactNative', () => ({
     setInAppMessageHandlerEnabled: jest.fn(),
     setInAppMessageDisplayChoice: jest.fn(),
     showNext: jest.fn(),
+    registerAnchor: jest.fn(),
+    unregisterAnchor: jest.fn(),
     onContentCardsChanged: jest.fn((l: Listener) => {
       mockListeners.cards.push(l);
       return { remove: jest.fn() };
@@ -51,7 +53,7 @@ jest.mock('../NativeHeraldReactNative', () => ({
 }));
 
 import Native from '../NativeHeraldReactNative';
-import { Herald, type ContentCard, type InAppMessage, type InAppMessageHandler } from '../index';
+import { Herald, HeraldAnchor, type ContentCard, type InAppMessage, type InAppMessageHandler } from '../index';
 
 const native = Native as unknown as Record<string, jest.Mock>;
 const flushPromises = () => new Promise((resolve) => setImmediate(resolve));
@@ -221,5 +223,45 @@ describe('in-app message handler', () => {
     Herald.setInAppMessageHandler(null);
     expect(mockRemoveInApp).toHaveBeenCalledTimes(1);
     expect(native.setInAppMessageHandlerEnabled).toHaveBeenLastCalledWith(false);
+  });
+});
+
+describe('HeraldAnchor', () => {
+  // No renderer in this package: drive the lifecycle by hand, with a View whose window rect is known.
+  function mount(id: string) {
+    const anchor = new HeraldAnchor({ id });
+    const ref = anchor.render().props.ref as (v: unknown) => void;
+    ref({ measureInWindow: (cb: (...rect: number[]) => void) => cb(12, 340, 96, 44) });
+    anchor.componentDidMount();
+    return anchor;
+  }
+
+  it('registers the window rect on mount and layout, and unregisters on unmount', () => {
+    const anchor = mount('log-workout');
+    expect(native.registerAnchor).toHaveBeenCalledWith('log-workout', 12, 340, 96, 44);
+    (anchor.render().props.onLayout as () => void)();
+    expect(native.registerAnchor).toHaveBeenCalledTimes(2);
+    anchor.componentWillUnmount();
+    expect(native.unregisterAnchor).toHaveBeenCalledWith('log-workout');
+  });
+
+  it('moves the registration when the id changes', () => {
+    const anchor = mount('a');
+    (anchor as { props: { id: string } }).props = { id: 'b' };
+    anchor.componentDidUpdate({ id: 'a' });
+    expect(native.unregisterAnchor).toHaveBeenCalledWith('a');
+    expect(native.registerAnchor).toHaveBeenLastCalledWith('b', 12, 340, 96, 44);
+  });
+
+  it('drops a measurement that arrives after unmount', () => {
+    const anchor = new HeraldAnchor({ id: 'late' });
+    const ref = anchor.render().props.ref as (v: unknown) => void;
+    let answer: (...rect: number[]) => void = () => {};
+    ref({ measureInWindow: (cb: (...rect: number[]) => void) => (answer = cb) });
+    anchor.componentDidMount();
+    anchor.componentWillUnmount();
+    ref(null);
+    answer(1, 2, 3, 4);
+    expect(native.registerAnchor).not.toHaveBeenCalled();
   });
 });

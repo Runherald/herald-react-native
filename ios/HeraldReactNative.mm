@@ -185,6 +185,16 @@
   [_impl showNext];
 }
 
+- (void)registerAnchor:(NSString *)anchorId x:(double)x y:(double)y width:(double)width height:(double)height
+{
+  [_impl registerAnchor:anchorId x:x y:y width:width height:height];
+}
+
+- (void)unregisterAnchor:(NSString *)anchorId
+{
+  [_impl unregisterAnchor:anchorId];
+}
+
 - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:
     (const facebook::react::ObjCTurboModule::InitParams &)params
 {

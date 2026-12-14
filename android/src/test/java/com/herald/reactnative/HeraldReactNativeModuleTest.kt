@@ -50,6 +50,12 @@ class HeraldReactNativeModuleTest {
   }
 
   @Test
+  fun anchorRectInDpBecomesWindowPixels() {
+    val px = HeraldReactNativeModule.pixels(12.0, 340.5, 96.0, 44.0, 2.75f)
+    assertEquals(listOf(33, 936, 264, 121), px.toList())
+  }
+
+  @Test
   fun propertiesParseIntoNestedMaps() {
     val m = HeraldReactNativeModule.map("""{"a":1,"b":null,"c":["x"],"d":{"e":true}}""")
     assertEquals(1, m["a"])
