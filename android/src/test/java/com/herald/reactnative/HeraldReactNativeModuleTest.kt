@@ -56,6 +56,15 @@ class HeraldReactNativeModuleTest {
   }
 
   @Test
+  fun anchorProxySitsAtTheContentViewOffsetFromTheLeftEvenInRtl() {
+    // A content view 63 px below the window's top (status bar, not edge to edge) and 0 px from its left.
+    val p = AnchorProxies.params(intArrayOf(33, 936, 264, 121), 0, 63)
+    assertEquals(android.view.Gravity.TOP or android.view.Gravity.LEFT, p.gravity)
+    assertEquals(33, p.leftMargin)
+    assertEquals(999, p.topMargin)
+  }
+
+  @Test
   fun propertiesParseIntoNestedMaps() {
     val m = HeraldReactNativeModule.map("""{"a":1,"b":null,"c":["x"],"d":{"e":true}}""")
     assertEquals(1, m["a"])

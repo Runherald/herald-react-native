@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -150,7 +151,9 @@ class HeraldReactNativeModule(reactContext: ReactApplicationContext) :
   override fun registerAnchor(anchorId: String, x: Double, y: Double, width: Double, height: Double) {
     UiThreadUtil.runOnUiThread {
       val activity = reactApplicationContext.currentActivity ?: return@runOnUiThread
-      AnchorProxies.set(activity, anchorId, pixels(x, y, width, height, activity.resources.displayMetrics.density))
+      // measureInWindow is relative to the content view unless the app is edge to edge, where both start at the window's top left.
+      val content = activity.findViewById<View>(android.R.id.content)
+      AnchorProxies.set(activity, content, anchorId, pixels(x, y, width, height, activity.resources.displayMetrics.density))
     }
   }
 
@@ -164,7 +167,7 @@ class HeraldReactNativeModule(reactContext: ReactApplicationContext) :
   }
 
   override fun onHostPause() = Unit
-  override fun onHostDestroy() = Unit
+  override fun onHostDestroy() = AnchorProxies.clear() // don't hold the destroyed activity's views
 
   private fun notificationsEnabled() = NotificationManagerCompat.from(reactApplicationContext).areNotificationsEnabled()
 
@@ -311,10 +314,11 @@ class HeraldReactNativeModule(reactContext: ReactApplicationContext) :
 internal object AnchorProxies {
   private val views = mutableMapOf<String, View>()
 
-  /** [bounds] in window pixels: left, top, width, height. */
-  fun set(activity: Activity, id: String, bounds: IntArray) {
+  /** [bounds] in pixels from [origin]'s top left: left, top, width, height. */
+  fun set(activity: Activity, origin: View, id: String, bounds: IntArray) {
     val decor = activity.window.decorView as ViewGroup
-    val params = FrameLayout.LayoutParams(bounds[2], bounds[3]).apply { leftMargin = bounds[0]; topMargin = bounds[1] }
+    val at = IntArray(2).also(origin::getLocationInWindow)
+    val params = params(bounds, at[0], at[1])
     val view = views[id]?.takeIf { it.parent === decor }
     if (view != null) {
       view.layoutParams = params
@@ -330,5 +334,14 @@ internal object AnchorProxies {
 
   fun remove(id: String) {
     views.remove(id)?.let { (it.parent as? ViewGroup)?.removeView(it) }
+  }
+
+  fun clear() = views.keys.toList().forEach(::remove)
+
+  /** On the decor view at the window's top left. LEFT, not START: START would put it at the right edge in a right-to-left layout. */
+  fun params(bounds: IntArray, originX: Int, originY: Int) = FrameLayout.LayoutParams(bounds[2], bounds[3]).apply {
+    gravity = Gravity.TOP or Gravity.LEFT
+    leftMargin = originX + bounds[0]
+    topMargin = originY + bounds[1]
   }
 }

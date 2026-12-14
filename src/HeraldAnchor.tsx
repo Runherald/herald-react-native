@@ -7,7 +7,9 @@ type Props = { id: string; children?: ReactNode };
 /**
  * Marks its children as the anchor `id` that tooltip messages point at (for example `"log-workout"`). Registers on
  * mount and on every layout, unregisters on unmount. The native SDK lays an invisible stand-in over the window at the
- * children's rect; a scroll doesn't lay them out again, so the stand-in stays where it was.
+ * children's rect; a scroll doesn't lay them out again, so the stand-in stays where it was. Register only on the
+ * focused screen: unmount it, or don't render it, on screens that aren't visible (React Navigation keeps them mounted).
+ * Use each id once on screen.
  */
 export class HeraldAnchor extends Component<Props> {
   private view: HostInstance | null = null;

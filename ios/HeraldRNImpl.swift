@@ -338,9 +338,10 @@ enum AnchorProxies {
 
   static func remove(_ id: String) { views.removeValue(forKey: id)?.removeFromSuperview() }
 
-  /// The app's own window, not Herald's message overlay (one level above).
+  /// The app's own window in the foreground scene (any scene while launching), not Herald's message overlay (one level above).
   private static var appWindow: UIWindow? {
-    UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
-      .first { $0.windowLevel == .normal && !$0.isHidden }
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+    return scene?.windows.first { $0.windowLevel == .normal && !$0.isHidden }
   }
 }
