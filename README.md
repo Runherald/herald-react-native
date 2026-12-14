@@ -1,6 +1,6 @@
 # @runherald/react-native
 
-React Native wrapper for the Herald iOS ([herald-ios](https://github.com/Runherald/herald-ios)) and Android
+React Native wrapper for the [Herald](https://runherald.com) iOS ([herald-ios](https://github.com/Runherald/herald-ios)) and Android
 ([herald-android](https://github.com/Runherald/herald-android)) SDKs. It is a TurboModule (New Architecture) and a
 thin layer: every call goes to the native SDK, and in-app messages are drawn by the native default views.
 
