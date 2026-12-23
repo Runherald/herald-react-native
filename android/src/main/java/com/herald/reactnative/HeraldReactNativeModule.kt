@@ -34,6 +34,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import kotlin.math.roundToInt
 
@@ -68,7 +69,7 @@ class HeraldReactNativeModule(reactContext: ReactApplicationContext) :
   }
 
   override fun configure(appKey: String, endpoint: String, optionsJson: String) {
-    Herald.configure(reactApplicationContext.applicationContext, appKey, endpoint, options(JSONObject(optionsJson)))
+    Herald.configure(reactApplicationContext.applicationContext, appKey, endpoint, options(parse(optionsJson)))
     UiThreadUtil.runOnUiThread {
       if (Herald.inAppMessagePresenter == null) HeraldInAppPresenter.install()
     }
@@ -227,7 +228,15 @@ class HeraldReactNativeModule(reactContext: ReactApplicationContext) :
       )
     }
 
-    internal fun map(json: String): Map<String, Any?> = unwrap(JSONObject(json)) as Map<String, Any?>
+    /** Anything but an object (`identify(id, null)` arrives as "null") is empty, as on iOS: throwing would crash the app. */
+    internal fun parse(json: String): JSONObject = try {
+      JSONObject(json)
+    } catch (e: JSONException) {
+      warn("Expected an object from JavaScript; ignored")
+      JSONObject()
+    }
+
+    internal fun map(json: String): Map<String, Any?> = unwrap(parse(json)) as Map<String, Any?>
 
     private fun unwrap(value: Any?): Any? = when (value) {
       JSONObject.NULL -> null

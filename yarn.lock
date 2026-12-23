@@ -1539,47 +1539,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@runherald/react-native-example@workspace:example":
-  version: 0.0.0-use.local
-  resolution: "@runherald/react-native-example@workspace:example"
-  dependencies:
-    "@babel/core": "npm:^7.25.2"
-    "@babel/preset-env": "npm:^7.25.3"
-    "@babel/runtime": "npm:^7.25.0"
-    "@react-native-community/cli": "npm:20.2.0"
-    "@react-native-community/cli-platform-android": "npm:20.2.0"
-    "@react-native-community/cli-platform-ios": "npm:20.2.0"
-    "@react-native/babel-preset": "npm:0.88.0"
-    "@react-native/jest-preset": "npm:0.88.0"
-    "@react-native/metro-config": "npm:0.88.0"
-    "@react-native/typescript-config": "npm:0.88.0"
-    "@types/react": "npm:^19.2.0"
-    react: "npm:19.3.0"
-    react-native: "npm:0.88.0"
-    react-native-builder-bob: "npm:^0.44.1"
-    react-native-monorepo-config: "npm:^0.4.0"
-  languageName: unknown
-  linkType: soft
-
-"@runherald/react-native@workspace:.":
-  version: 0.0.0-use.local
-  resolution: "@runherald/react-native@workspace:."
-  dependencies:
-    "@jest/globals": "npm:^29.7.0"
-    "@react-native/babel-preset": "npm:0.88.0"
-    "@react-native/jest-preset": "npm:0.88.0"
-    "@types/react": "npm:^19.2.0"
-    jest: "npm:^29.7.0"
-    react: "npm:19.3.0"
-    react-native: "npm:0.88.0"
-    react-native-builder-bob: "npm:^0.44.1"
-    typescript: "npm:^6.0.3"
-  peerDependencies:
-    react: "*"
-    react-native: ">=0.88.0"
-  languageName: unknown
-  linkType: soft
-
 "@isaacs/fs-minipass@npm:^4.0.0":
   version: 4.0.1
   resolution: "@isaacs/fs-minipass@npm:4.0.1"
@@ -2342,6 +2301,47 @@ __metadata:
   checksum: 10c0/e002afd6550e03d6ea4e8044f9200dc1790573ec01dad80848a341c2bde87c0edc2ba5f089e4e40a5e42820139d0d440040ce386a00c0f8ba3416481a6b2ce88
   languageName: node
   linkType: hard
+
+"@runherald/react-native-example@workspace:example":
+  version: 0.0.0-use.local
+  resolution: "@runherald/react-native-example@workspace:example"
+  dependencies:
+    "@babel/core": "npm:^7.25.2"
+    "@babel/preset-env": "npm:^7.25.3"
+    "@babel/runtime": "npm:^7.25.0"
+    "@react-native-community/cli": "npm:20.2.0"
+    "@react-native-community/cli-platform-android": "npm:20.2.0"
+    "@react-native-community/cli-platform-ios": "npm:20.2.0"
+    "@react-native/babel-preset": "npm:0.88.0"
+    "@react-native/jest-preset": "npm:0.88.0"
+    "@react-native/metro-config": "npm:0.88.0"
+    "@react-native/typescript-config": "npm:0.88.0"
+    "@types/react": "npm:^19.2.0"
+    react: "npm:19.3.0"
+    react-native: "npm:0.88.0"
+    react-native-builder-bob: "npm:^0.44.1"
+    react-native-monorepo-config: "npm:^0.4.0"
+  languageName: unknown
+  linkType: soft
+
+"@runherald/react-native@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "@runherald/react-native@workspace:."
+  dependencies:
+    "@jest/globals": "npm:^29.7.0"
+    "@react-native/babel-preset": "npm:0.88.0"
+    "@react-native/jest-preset": "npm:0.88.0"
+    "@types/react": "npm:^19.2.0"
+    jest: "npm:^29.7.0"
+    react: "npm:19.3.0"
+    react-native: "npm:0.88.0"
+    react-native-builder-bob: "npm:^0.44.1"
+    typescript: "npm:^6.0.3"
+  peerDependencies:
+    react: "*"
+    react-native: ">=0.88.0"
+  languageName: unknown
+  linkType: soft
 
 "@sideway/address@npm:^4.1.5":
   version: 4.1.5

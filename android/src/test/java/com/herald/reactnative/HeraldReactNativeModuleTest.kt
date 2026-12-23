@@ -128,4 +128,11 @@ class HeraldReactNativeModuleTest {
     assertEquals(null to true, d.offer("m1"))
     assertEquals(null to true, d.offer("m2"))
   }
+
+  // Audit 2026-12-22: `identify(id, null)` in plain JavaScript crashed the app.
+  @Test
+  fun jsonThatIsNotAnObjectIsEmpty() {
+    for (json in listOf("null", "[1]", "", "{")) assertEquals(json, emptyMap<String, Any?>(), HeraldReactNativeModule.map(json))
+    assertEquals(HeraldOptions(), HeraldReactNativeModule.options(HeraldReactNativeModule.parse("null")))
+  }
 }
