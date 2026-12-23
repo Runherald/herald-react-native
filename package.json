@@ -1,6 +1,6 @@
 {
   "name": "@runherald/react-native",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "React Native wrapper for the Herald iOS and Android SDKs",
   "main": "./src/index.ts",
   "types": "./src/index.ts",

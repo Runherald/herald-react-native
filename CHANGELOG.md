@@ -1,4 +1,6 @@
-## Unreleased
+## 0.7.0
+
+Released 2026-12-23. Wraps the Herald iOS and Android SDKs 0.8.2, so an update also brings every native change from 0.8.0 to 0.8.2.
 
 ### Added
 

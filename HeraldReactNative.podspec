@@ -22,7 +22,7 @@ Pod::Spec.new do |s|
   # herald-ios is a Swift package; React Native adds it to the Pods project (React Native 0.75 and later).
   spm_dependency(s,
     url: "https://github.com/Runherald/herald-ios.git",
-    requirement: { kind: "upToNextMinorVersion", minimumVersion: "0.8.1" },
+    requirement: { kind: "upToNextMinorVersion", minimumVersion: "0.8.2" },
     products: ["HeraldSDK", "HeraldUI"]
   )
 

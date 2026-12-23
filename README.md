@@ -14,8 +14,8 @@ npm install @runherald/react-native
 ```
 
 Requirements: React Native 0.88+ (the version built and tested) with the New Architecture; iOS 16 (`platform :ios, '16.0'` in the Podfile);
-Android `minSdkVersion` 26. The podspec pulls `HeraldSDK` and `HeraldUI` 0.6.x through React Native's
-`spm_dependency`; the Android library depends on `herald-core` and `herald-ui` 0.8.1 from JitPack.
+Android `minSdkVersion` 26. The podspec pulls `HeraldSDK` and `HeraldUI` 0.8.x (from 0.8.2) through React Native's
+`spm_dependency`; the Android library depends on `herald-core` and `herald-ui` 0.8.2 from JitPack.
 
 ## What it wraps
 
