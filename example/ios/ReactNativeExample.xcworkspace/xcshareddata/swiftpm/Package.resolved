@@ -1,13 +1,13 @@
 {
-  "originHash" : "f98dd6594d848f71c8865b9ebbe5afa0e1a8acc2b56651e144b74bba2b442df9",
+  "originHash" : "88f05c061e27ca83f53c7d579db049ae57d566e0d0e9676fe5761c24aa61bc0e",
   "pins" : [
     {
       "identity" : "herald-ios",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/ender1311/herald-ios.git",
+      "location" : "https://github.com/Runherald/herald-ios.git",
       "state" : {
-        "revision" : "6f67ae91e7631ea60d8fdc9ecb4f81a4e286f29f",
-        "version" : "0.6.0"
+        "revision" : "39f34d0a163428fe54150e1aae401740fc55655e",
+        "version" : "0.8.2"
       }
     }
   ],
